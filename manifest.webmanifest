@@ -1,0 +1,17 @@
+{
+  "name": "Abendrot",
+  "short_name": "Abendrot",
+  "description": "Miros Tagebuch – jeden Abend den Tag bewerten und ein paar Zeilen schreiben.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#211722",
+  "theme_color": "#211722",
+  "lang": "de-CH",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
