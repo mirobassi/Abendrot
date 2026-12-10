@@ -27,8 +27,8 @@
   --line:light-dark(rgba(58,34,40,.13),rgba(247,233,227,.13));--acc:light-dark(#c9553a,#ff9474);--soft:light-dark(rgba(58,34,40,.07),rgba(247,233,227,.07));--glass:light-dark(rgba(251,238,232,.78),rgba(33,23,34,.72))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--bg)}
-body{margin:0;min-height:100vh;background:var(--sky);background-attachment:fixed;color:var(--ink);font:16px/1.6 'Courier Prime','American Typewriter',Courier,monospace;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);overscroll-behavior:none}
+body{margin:0;min-height:100vh;min-height:100dvh;overscroll-behavior:none;background:var(--sky);background-attachment:fixed;color:var(--ink);font:16px/1.6 'Courier Prime','American Typewriter',Courier,monospace;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,.num{font-family:'Special Elite','American Typewriter',Courier,monospace;font-weight:400}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
@@ -43,7 +43,7 @@ button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline
 .top{padding:calc(20px + env(safe-area-inset-top)) 0 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
 .top svg{width:40px;height:40px;flex:none}
 .top h1{margin:0;font-size:30px;line-height:1}
-.meta{margin-left:auto;text-align:right;font-size:14px;color:var(--mute);line-height:1.35}
+.meta{margin-left:auto;text-align:right;font-size:14px;color:var(--mute);line-height:1.35;white-space:nowrap}
 #streak{display:block;color:var(--acc)}
 </style>
 <header class="top">
@@ -274,7 +274,7 @@ function after(){
 function render(a){
   anim=a||'';
   const d=new Date();
-  document.getElementById('date').textContent=WD[d.getDay()]+', '+d.getDate()+'. '+MON[d.getMonth()];
+  document.getElementById('date').textContent=WD[d.getDay()].slice(0,2)+', '+d.getDate()+'. '+MON[d.getMonth()].slice(0,3)+(MON[d.getMonth()].length>4?'.':'');
   const n=streak();
   document.getElementById('streak').textContent=n?n+(n===1?' Tag':' Tage')+' in Folge':'';
   document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
