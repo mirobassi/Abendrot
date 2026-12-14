@@ -113,7 +113,11 @@ blockquote{margin:0 0 18px;text-align:left;white-space:pre-wrap;font-size:16px;l
 .day i{width:32px;height:32px;border-radius:50%;border:1px dashed var(--line);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .day:not([disabled]) i{border:0}
 .day:not([disabled]):active i{transform:scale(.85)}
-.day[disabled]{cursor:default}
+.day[disabled]{cursor:default;opacity:.45}
+.day.miss:not([disabled]) i{border:1px dashed var(--mute);opacity:.7}
+.acc{color:var(--acc)}
+.miss-hint{margin:26px 0 0;font-size:14px;color:var(--mute)}
+.miss-hint .link{font-size:14px;min-height:44px}
 .day.now span{color:var(--acc);font-weight:500}
 .day.sel i{transform:scale(1.12);box-shadow:0 0 16px -2px currentColor}
 .legend{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin:16px 0 4px}
@@ -194,24 +198,34 @@ function importData(file){
     }catch(e){if(m)m.textContent='Diese Datei ist kein Abendrot-Backup.'}};
   r.readAsText(file);
 }
+let target=null;
+const short=k=>{const d=parse(k);return WD[d.getDay()].slice(0,2)+', '+d.getDate()+'. '+MON[d.getMonth()].slice(0,3)+(MON[d.getMonth()].length>4?'.':'')};
+function missing(){
+  const ks=Object.keys(db).sort();if(!ks.length)return[];
+  const out=[];for(let i=1;i<=14;i++){const d=new Date();d.setDate(d.getDate()-i);const k=key(d);if(k<ks[0])break;if(!db[k])out.push(k)}
+  return out;
+}
+const missHint=()=>{const m=missing();if(!m.length)return'';const y=new Date();y.setDate(y.getDate()-1);
+  const txt=m.length===1?(m[0]===key(y)?'Gestern fehlt noch.':short(m[0])+' fehlt noch.'):m.length+' Tage fehlen noch.';
+  return '<p class="miss-hint">'+txt+' <button class="link acc" data-a="fill" data-k="'+m[0]+'">Jetzt nachtragen →</button></p>'};
 const cats=e=>'<ul class="cats">'+C.slice(1).map((c,i)=>'<li style="animation-delay:'+(0.5+i*0.08)+'s"><b class="num">'+e[c.k]+'</b>'+c.l+'</li>').join('')+'</ul>';
 
 function heute(){
   const e=db[today()];
   if(e&&!editing&&step===null){
-    return '<section class="done '+anim+'" style="--c:'+col(e.tag)+'"><p class="mute small">Heute abgeschlossen</p><div class="sunwrap"><div class="sun"></div><div class="big num" id="count" data-to="'+e.tag+'" style="color:'+col(e.tag)+'">'+(justSaved&&!calm?0:e.tag)+'</div></div><p class="mute small">Tagesscore</p>'+cats(e)+(e.text?'<blockquote>'+esc(e.text)+'</blockquote>':'')+'<button class="link" data-a="edit">Eintrag bearbeiten</button></section>';
+    return '<section class="done '+anim+'" style="--c:'+col(e.tag)+'"><p class="mute small">Heute abgeschlossen</p><div class="sunwrap"><div class="sun"></div><div class="big num" id="count" data-to="'+e.tag+'" style="color:'+col(e.tag)+'">'+(justSaved&&!calm?0:e.tag)+'</div></div><p class="mute small">Tagesscore</p>'+cats(e)+(e.text?'<blockquote>'+esc(e.text)+'</blockquote>':'')+'<button class="link" data-a="edit">Eintrag bearbeiten</button>'+missHint()+'</section>';
   }
   if(step===null){
     const h=new Date().getHours();
     const g=h<11?'Guten Morgen, Miro.':h<17?'Hallo Miro.':'Guten Abend, Miro.';
-    return '<section class="'+anim+'"><p class="greet tw">'+g+'</p><h2 class="tw">Zeit, den Tag abzuschliessen.</h2><p class="mute tw">Fünf kurze Bewertungen, dann ein paar Zeilen nur für dich.</p><button class="go" data-a="start">Beginnen →</button></section>';
+    return '<section class="'+anim+'"><p class="greet tw">'+g+'</p><h2 class="tw">Zeit, den Tag abzuschliessen.</h2><p class="mute tw">Fünf kurze Bewertungen, dann ein paar Zeilen nur für dich.</p><button class="go" data-a="start">Beginnen →</button>'+missHint()+'</section>';
   }
   if(step<5){
     const c=C[step],v=draft[c.k];
     let nums='';for(let i=1;i<=10;i++)nums+='<button class="'+(v===i?'on':'')+'" data-r="'+i+'" aria-label="'+i+' von 10" style="--c:'+col(i)+'"><i class="fill"></i><span>'+i+'</span></button>';
-    return '<section class="'+anim+'"><div class="prog"><span style="width:'+(step/6*100)+'%"></span></div><p class="mute small">'+(step+1)+' von 6 · '+c.l+'</p><h2 class="tw">'+c.q+'</h2><div class="scale'+(v?' chosen':'')+'">'+nums+'</div><div class="ends"><span>schlecht</span><span>hervorragend</span></div><div class="react" id="react">'+(v?'<span>'+REACT[v]+'</span>':'')+'</div><button class="back" data-a="back">← Zurück</button></section>';
+    return '<section class="'+anim+'"><div class="prog"><span style="width:'+(step/6*100)+'%"></span></div><p class="mute small">'+(target!==today()?'<span class="acc">Nachtrag '+short(target)+'</span> · ':'')+(step+1)+' von 6 · '+c.l+'</p><h2 class="tw">'+(target!==today()?c.q.replace(' heute',''):c.q)+'</h2><div class="scale'+(v?' chosen':'')+'">'+nums+'</div><div class="ends"><span>schlecht</span><span>hervorragend</span></div><div class="react" id="react">'+(v?'<span>'+REACT[v]+'</span>':'')+'</div><button class="back" data-a="back">← Zurück</button></section>';
   }
-  return '<section class="'+anim+'"><div class="prog"><span style="width:'+(5/6*100)+'%"></span></div><p class="mute small">6 von 6 · Tagebuch</p><h2 class="tw">Was ist heute passiert?</h2><textarea id="txt" placeholder="Schreib einfach los …" autocapitalize="sentences">'+esc(draft.text||'')+'</textarea><p class="hint" id="hint">Nur deine eigenen Worte – Einfügen ist ausgeschaltet.</p><div class="row"><button class="back" data-a="back">← Zurück</button><button class="go" data-a="save">Tag speichern</button></div></section>';
+  return '<section class="'+anim+'"><div class="prog"><span style="width:'+(5/6*100)+'%"></span></div><p class="mute small">'+(target!==today()?'<span class="acc">Nachtrag '+short(target)+'</span> · ':'')+'6 von 6 · Tagebuch</p><h2 class="tw">'+(target!==today()?'Was ist am '+esc(nice(target))+' passiert?':'Was ist heute passiert?')+'</h2><textarea id="txt" placeholder="Schreib einfach los …" autocapitalize="sentences">'+esc(draft.text||'')+'</textarea><p class="hint" id="hint">Nur deine eigenen Worte – Einfügen ist ausgeschaltet.</p><div class="row"><button class="back" data-a="back">← Zurück</button><button class="go" data-a="save">Tag speichern</button></div></section>';
 }
 
 function kalender(){
@@ -221,11 +235,13 @@ function kalender(){
   const scores=[];
   for(let d=1;d<=n;d++){
     const k=key(new Date(y,m,d)),e=db[k];if(e)scores.push(e.tag);
-    cells+='<button class="day'+(k===today()?' now':'')+(k===sel?' sel':'')+'" data-d="'+k+'"'+(e?' aria-label="'+d+'., Score '+e.tag+'" style="color:'+col(e.tag)+'"':' disabled')+'><i'+(e?' style="background:'+col(e.tag)+'"':'')+'></i><span'+(e&&k!==today()?' class="mute"':'')+'>'+d+'</span></button>';
+    const fut=k>today();
+    cells+='<button class="day'+(k===today()?' now':'')+(k===sel?' sel':'')+(!e&&!fut?' miss':'')+'" data-d="'+k+'"'+(e?' aria-label="'+d+'., Score '+e.tag+'" style="color:'+col(e.tag)+'"':fut?' disabled':' aria-label="'+d+'., kein Eintrag"')+'><i'+(e?' style="background:'+col(e.tag)+'"':'')+'></i><span'+(e&&k!==today()?' class="mute"':'')+'>'+d+'</span></button>';
   }
   let det='';
   const e=sel&&db[sel];
-  if(e)det='<article class="entry"><h3>'+nice(sel)+'</h3><p class="mute small">Tagesscore <span class="num" style="font-size:30px;color:'+col(e.tag)+'">'+e.tag+'</span></p>'+cats(e)+(e.text?'<blockquote>'+esc(e.text)+'</blockquote>':'<p class="mute">Kein Text an diesem Tag.</p>')+'</article>';
+  if(e)det='<article class="entry"><h3>'+nice(sel)+'</h3><p class="mute small">Tagesscore <span class="num" style="font-size:30px;color:'+col(e.tag)+'">'+e.tag+'</span></p>'+cats(e)+(e.text?'<blockquote>'+esc(e.text)+'</blockquote>':'<p class="mute">Kein Text an diesem Tag.</p>')+'<button class="link" data-a="editk" data-k="'+sel+'">Eintrag bearbeiten</button></article>';
+  else if(sel&&sel<=today())det='<article class="entry"><h3>'+nice(sel)+'</h3><p class="mute">Für diesen Tag gibt es noch keinen Eintrag.</p><button class="go" data-a="fill" data-k="'+sel+'">Tag nachtragen →</button></article>';
   return '<section class="'+anim+'"><div class="mhead"><button data-a="prev" aria-label="Vorheriger Monat">‹</button><h2>'+MON[m]+' '+y+'</h2><button data-a="next" aria-label="Nächster Monat">›</button></div><p class="mute small" style="text-align:center">'+(scores.length?scores.length+' Einträge · Ø '+avg(scores).toFixed(1):'Noch keine Einträge in diesem Monat')+'</p><div class="wd"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div><div class="grid">'+cells+'</div><div class="legend"><span>1</span><i></i><span>10</span></div>'+det+'</section>';
 }
 
@@ -320,10 +336,13 @@ document.addEventListener('click',ev=>{
   const a=b.dataset.a;let an='in';
   if(a!=='reset')armed=false;
   if(a==='reset'){if(!armed){armed=true;render();return}armed=false;db={};try{localStorage.removeItem(K)}catch(e){}step=null;editing=false;draft={};sel=null;view='heute';window.scrollTo(0,0);render('in');return}
-  if(a==='start'){draft={};step=0}
-  else if(a==='edit'){draft=Object.assign({},db[today()]);editing=true;step=0}
-  else if(a==='back'){if(lock)return;step=step>0?step-1:null;if(step===null)editing=false;an='in rev'}
-  else if(a==='save'){const t=document.getElementById('txt');draft.text=(t?t.value:draft.text||'').trim();const e=Object.assign({},draft,{t:Date.now()});delete e.sample;db[today()]=e;save();step=null;editing=false;draft={};justSaved=true;window.scrollTo(0,0)}
+  if(a==='start'){target=today();draft={};step=0}
+  else if(a==='edit'){target=today();draft=Object.assign({},db[today()]);editing=true;step=0}
+  else if(a==='fill'||a==='editk'){target=b.dataset.k;draft=a==='editk'?Object.assign({},db[target]):{};editing=true;step=0;view='heute';window.scrollTo(0,0)}
+  else if(a==='back'){if(lock)return;step=step>0?step-1:null;if(step===null){editing=false;if(target&&target!==today()){view='kalender';sel=target}}an='in rev'}
+  else if(a==='save'){const t=document.getElementById('txt');draft.text=(t?t.value:draft.text||'').trim();const e=Object.assign({},draft,{t:Date.now()});delete e.sample;const tk=target||today();db[tk]=e;save();step=null;editing=false;draft={};
+    if(tk!==today()){view='kalender';sel=tk;const td=parse(tk);cm.setFullYear(td.getFullYear(),td.getMonth(),1)}else justSaved=true;
+    target=null;window.scrollTo(0,0)}
   else if(a==='prev'){cm.setMonth(cm.getMonth()-1);an='in rev'}
   else if(a==='next')cm.setMonth(cm.getMonth()+1);
   else if(a==='export'){exportData();return}
